@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Chatbot</title>
+  <meta name="description" content="แชทบอท AI พร้อมระบบความจำ อารมณ์ และบุคลิกที่ปรับได้">
+  <meta name="theme-color" id="meta-theme-color" content="#0d0d12">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Chatbot">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="/static/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/static/icon-192.svg">
+  <link rel="apple-touch-icon" href="/static/icon-192.svg">
+  <script>
+    (function(){
+      var t = localStorage.getItem("theme") || "dark";
+      document.documentElement.setAttribute("data-theme", t);
+      var mc = document.getElementById("meta-theme-color");
+      if (mc) mc.content = t === "light" ? "#ffffff" : "#0f0f14";
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="stylesheet" href="/static/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+  <!-- Splash Screen -->
+  <div id="splash-screen" class="splash-screen">
+    <div class="splash-content">
+      <div class="splash-icon">
+        <svg width="64" height="64" viewBox="0 0 192 192" fill="none">
+          <rect width="192" height="192" rx="40" fill="var(--accent, #7c5cfc)" opacity="0.12"/>
+          <circle cx="96" cy="88" r="28" fill="none" stroke="var(--accent, #7c5cfc)" stroke-width="3"/>
+          <circle cx="86" cy="84" r="3.5" fill="var(--accent, #7c5cfc)"/>
+          <circle cx="106" cy="84" r="3.5" fill="var(--accent, #7c5cfc)"/>
+          <path d="M86 96 Q96 106 106 96" fill="none" stroke="var(--accent, #7c5cfc)" stroke-width="2.5" stroke-linecap="round"/>
+          <rect x="66" y="130" width="60" height="6" rx="3" fill="var(--accent, #7c5cfc)" opacity="0.25"/>
+          <rect x="76" y="140" width="40" height="6" rx="3" fill="var(--accent, #7c5cfc)" opacity="0.15"/>
+        </svg>
+      </div>
+      <div class="splash-title">Chatbot</div>
+      <div class="splash-sub">AI แชทบอทอัจฉริยะ</div>
+      <div class="splash-loader">
+        <div class="splash-loader-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="app">
+    <!-- Sidebar Overlay (mobile) -->
+    <div id="sidebar-overlay" class="sidebar-overlay hidden"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar">
+      <div class="sidebar-header">
+        <h2>Chatbot</h2>
+        <button id="btn-new-bot" title="สร้างบอทใหม่"><i data-lucide="plus" style="width:18px;height:18px;"></i></button>
+      </div>
+      <div id="bot-list" class="bot-list"></div>
+      <div class="sidebar-footer">
+        <button id="btn-sound-toggle" class="theme-toggle">
+          <i data-lucide="volume-2" id="sound-icon-on"></i>
+          <i data-lucide="volume-x" id="sound-icon-off" class="hidden"></i>
+          <span id="sound-label">เสียงแจ้งเตือน</span>
+          <span class="theme-toggle-track" id="sound-toggle-track"></span>
+        </button>
+        <button id="btn-typing-sound-toggle" class="theme-toggle">
+          <i data-lucide="keyboard" id="typing-sound-icon"></i>
+          <span id="typing-sound-label">เสียงพิมพ์</span>
+          <span class="theme-toggle-track" id="typing-sound-track"></span>
+        </button>
+        <button id="btn-theme-toggle" class="theme-toggle">
+          <i data-lucide="moon" id="theme-icon-dark"></i>
+          <i data-lucide="sun" id="theme-icon-light" class="hidden"></i>
+          <span id="theme-label">โหมดสว่าง</span>
+          <span class="theme-toggle-track"></span>
+        </button>
+        <button id="btn-wallpaper" class="theme-toggle">
+          <i data-lucide="image"></i>
+          <span>วอลเปเปอร์แชท</span>
+          <i data-lucide="chevron-right" style="width:14px;height:14px;margin-left:auto;opacity:0.4;"></i>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <main id="main">
+      <!-- No bot selected -->
+      <div id="empty-state" class="empty-state">
+        <div class="empty-icon"><i data-lucide="message-circle"></i></div>
+        <h2>เลือกหรือสร้างบอทเพื่อเริ่มแชท</h2>
+        <p>กดปุ่ม + เพื่อสร้างบอทใหม่</p>
+        <button id="btn-open-sidebar-empty" class="btn-primary" style="margin-top:12px;">เลือกบอท</button>
+      </div>
+
+      <!-- Chat area (hidden by default) -->
+      <div id="chat-area" class="chat-area hidden">
+        <!-- Chat header -->
+        <header id="chat-header" class="chat-header">
+          <div class="chat-header-left">
+            <button id="btn-sidebar-toggle" class="btn-sidebar-toggle" title="เมนู" aria-label="เปิดเมนู"><i data-lucide="menu"></i></button>
+            <div class="chat-header-info">
+              <div class="chat-header-avatar" id="chat-header-avatar"><i data-lucide="bot"></i></div>
+              <div>
+                <h3 id="chat-bot-name">บอท</h3>
+                <div class="chat-header-sub">
+                  <span id="chat-bot-personality" class="personality-badge"></span>
+                  <button id="btn-mood-picker" class="mood-indicator" title="เปลี่ยนอารมณ์">
+                    <span id="mood-emoji" class="mood-emoji"></span>
+                    <span id="mood-name" class="mood-name"></span>
+                    <i data-lucide="chevron-down" style="width:12px;height:12px;opacity:0.5;"></i>
+                  </button>
+                  <div id="relationship-badge" class="rel-badge" title="ความสัมพันธ์">
+                    <span id="rel-icon" class="rel-icon"></span>
+                    <span id="rel-label" class="rel-label"></span>
+                  </div>
+                  <div id="memory-badge" class="memory-badge" title="ความจำของบอท">
+                    <i data-lucide="brain" style="width:11px;height:11px;"></i>
+                    <span id="memory-count">0</span>
+                  </div>
+                </div>
+              </div>
+              <!-- Mood Picker Dropdown -->
+              <div id="mood-picker" class="mood-picker hidden"></div>
+            </div>
+          </div>
+          <div class="chat-header-actions">
+            <button id="btn-search" title="ค้นหาข้อความ" aria-label="ค้นหาข้อความ"><i data-lucide="search"></i></button>
+            <button id="btn-pins" class="desktop-only" title="ข้อความปักหมุด" aria-label="ข้อความปักหมุด"><i data-lucide="pin"></i></button>
+            <button id="btn-memories" class="desktop-only" title="ดูความจำ" aria-label="ดูความจำ"><i data-lucide="brain"></i></button>
+            <button id="btn-settings" class="desktop-only" title="ตั้งค่าบอท" aria-label="ตั้งค่าบอท"><i data-lucide="settings"></i></button>
+            <button id="btn-clear-chat" class="desktop-only" title="ลบข้อความทั้งหมด" aria-label="ลบข้อความทั้งหมด"><i data-lucide="eraser"></i></button>
+            <button id="btn-delete-room" class="btn-icon-danger desktop-only" title="ลบห้องแชทนี้" aria-label="ลบห้องแชทนี้"><i data-lucide="trash-2"></i></button>
+            <div class="header-more-wrap mobile-only">
+              <button id="btn-header-more" title="เพิ่มเติม"><i data-lucide="ellipsis-vertical"></i></button>
+              <div id="header-more-menu" class="header-more-menu hidden">
+                <button id="btn-more-pins"><i data-lucide="pin"></i> ปักหมุด</button>
+                <button id="btn-more-memories"><i data-lucide="brain"></i> ความจำ</button>
+                <button id="btn-more-settings"><i data-lucide="settings"></i> ตั้งค่า</button>
+                <button id="btn-more-clear"><i data-lucide="eraser"></i> ลบข้อความ</button>
+                <button id="btn-more-delete" class="more-danger"><i data-lucide="trash-2"></i> ลบห้องแชท</button>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <!-- Search Bar -->
+        <div id="search-bar" class="search-bar hidden">
+          <i data-lucide="search" style="width:16px;height:16px;color:var(--text-muted);flex-shrink:0;"></i>
+          <input type="text" id="search-input" placeholder="ค้นหาข้อความ...">
+          <span id="search-count" class="search-count"></span>
+          <button id="btn-search-prev" class="search-nav" title="ก่อนหน้า"><i data-lucide="chevron-up"></i></button>
+          <button id="btn-search-next" class="search-nav" title="ถัดไป"><i data-lucide="chevron-down"></i></button>
+          <button id="btn-search-close" class="search-nav" title="ปิด"><i data-lucide="x"></i></button>
+        </div>
+
+        <!-- Mood FX Layer -->
+        <div id="mood-fx" class="mood-fx"></div>
+
+        <!-- Messages -->
+        <div id="messages" class="messages"></div>
+
+        <!-- Input -->
+        <div id="attachment-preview" class="attachment-preview hidden"></div>
+        <div class="input-area">
+          <div class="input-actions">
+            <button id="btn-attach-image" class="btn-attach" title="ส่งรูปภาพ"><i data-lucide="image"></i></button>
+            <button id="btn-attach-file" class="btn-attach" title="ส่งไฟล์"><i data-lucide="paperclip"></i></button>
+          </div>
+          <textarea id="message-input" placeholder="พิมพ์ข้อความ..." rows="1"></textarea>
+          <button id="btn-send" title="ส่ง">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+            </svg>
+          </button>
+          <input type="file" id="input-chat-image" accept="image/*" multiple hidden>
+          <input type="file" id="input-chat-file" accept=".txt,.md,.csv,.json,.xml,.html,.css,.js,.ts,.py,.java,.c,.cpp,.log,.yml,.yaml,.toml,.ini,.cfg,.env,.sql" multiple hidden>
+        </div>
+      </div>
+    </main>
+
+    <!-- Settings Modal -->
+    <div id="modal-settings" class="modal hidden" role="dialog" aria-label="ตั้งค่าบอท">
+      <div class="modal-backdrop"></div>
+      <div class="modal-content">
+        <h3 id="modal-title">ตั้งค่าบอท</h3>
+        <div class="form-group">
+          <label>รูปโปรไฟล์</label>
+          <div class="avatar-upload" id="avatar-upload">
+            <div class="avatar-preview" id="avatar-preview">
+              <span class="avatar-placeholder"><i data-lucide="camera"></i></span>
+              <img id="avatar-img" class="hidden" alt="avatar">
+            </div>
+            <div class="avatar-actions">
+              <button type="button" id="btn-upload-avatar" class="btn-secondary">เลือกรูป</button>
+              <button type="button" id="btn-remove-avatar" class="btn-danger-sm hidden">ลบรูป</button>
+              <input type="file" id="input-avatar-file" accept="image/*" hidden>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="input-bot-name">ชื่อบอท</label>
+          <input type="text" id="input-bot-name" placeholder="เช่น น้องมิ้นท์">
+        </div>
+        <div class="form-group">
+          <label>เพศ</label>
+          <div class="gender-options" id="gender-options">
+            <label class="gender-option">
+              <input type="radio" name="bot-gender" value="female" checked>
+              <span class="gender-label"><i data-lucide="user-round" class="gender-icon"></i> หญิง</span>
+            </label>
+            <label class="gender-option">
+              <input type="radio" name="bot-gender" value="male">
+              <span class="gender-label"><i data-lucide="user-round" class="gender-icon"></i> ชาย</span>
+            </label>
+            <label class="gender-option">
+              <input type="radio" name="bot-gender" value="nonbinary">
+              <span class="gender-label"><i data-lucide="users-round" class="gender-icon"></i> ไม่ระบุ</span>
+            </label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>นิสัย / บุคลิก <span class="hint">(เลือกได้หลายอัน)</span></label>
+          <div class="personality-tags" id="personality-tags"></div>
+          <input type="text" id="input-custom-trait" placeholder="พิมพ์นิสัยเพิ่มเอง แล้วกด Enter">
+        </div>
+        <div class="form-group">
+          <label>อารมณ์บอท <span class="hint">(เลือก 1 อัน)</span></label>
+          <div class="mood-tags" id="mood-tags"></div>
+        </div>
+        <div class="form-group">
+          <label>ความสัมพันธ์กับบอท <span class="hint">(เลือก 1 อัน)</span></label>
+          <div class="relationship-tags" id="relationship-tags"></div>
+        </div>
+        <div class="form-group">
+          <label for="input-system-prompt">คำสั่งเพิ่มเติม (System Prompt)</label>
+          <textarea id="input-system-prompt" rows="3" placeholder="คำสั่งพิเศษเพิ่มเติม (ไม่จำเป็น)"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-modal-cancel" class="btn-secondary">ยกเลิก</button>
+          <button id="btn-modal-save" class="btn-primary">บันทึก</button>
+          <button id="btn-modal-delete" class="btn-danger hidden">ลบบอท</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Memories Modal -->
+    <div id="modal-memories" class="modal hidden" role="dialog" aria-label="ความจำของบอท">
+      <div class="modal-backdrop"></div>
+      <div class="modal-content modal-wide">
+        <h3><i data-lucide="brain" style="width:20px;height:20px;display:inline;vertical-align:middle;margin-right:6px;"></i>ความจำของบอท</h3>
+        <div id="memory-stats" class="memory-stats"></div>
+        <div id="memories-list" class="memories-list"></div>
+        <div class="modal-actions">
+          <button id="btn-clear-memories" class="btn-danger">ลบความจำทั้งหมด</button>
+          <button id="btn-memories-close" class="btn-secondary">ปิด</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pins Modal -->
+    <div id="modal-pins" class="modal hidden" role="dialog" aria-label="ข้อความปักหมุด">
+      <div class="modal-backdrop"></div>
+      <div class="modal-content modal-wide">
+        <h3><i data-lucide="pin" style="width:20px;height:20px;display:inline;vertical-align:middle;margin-right:6px;"></i>ข้อความที่ปักหมุด</h3>
+        <div id="pin-filter-tags" class="pin-filter-tags"></div>
+        <div id="pins-list" class="pins-list"></div>
+        <div class="modal-actions">
+          <button id="btn-clear-pins" class="btn-danger">ลบหมุดทั้งหมด</button>
+          <button id="btn-pins-close" class="btn-secondary">ปิด</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Wallpaper Picker Modal -->
+    <div id="modal-wallpaper" class="modal hidden" role="dialog" aria-label="เลือกวอลเปเปอร์">
+      <div class="modal-backdrop"></div>
+      <div class="modal-content">
+        <h3><i data-lucide="image" style="width:20px;height:20px;display:inline;vertical-align:middle;margin-right:6px;"></i>วอลเปเปอร์แชท</h3>
+        <div id="wallpaper-grid" class="wallpaper-grid"></div>
+        <div class="modal-actions">
+          <button id="btn-wallpaper-close" class="btn-secondary">ปิด</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PWA Install Prompt -->
+    <div id="pwa-install-banner" class="pwa-install-banner hidden">
+      <div class="pwa-install-inner">
+        <div class="pwa-install-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </div>
+        <div class="pwa-install-text">
+          <strong>ติดตั้งแอป Chatbot</strong>
+          <span>เพิ่มลงหน้าจอหลักเพื่อใช้งานแบบเต็มจอ</span>
+        </div>
+        <button id="btn-pwa-install" class="btn-primary pwa-install-btn">ติดตั้ง</button>
+        <button id="btn-pwa-dismiss" class="pwa-dismiss-btn">&times;</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/script.js"></script>
+  <script>lucide.createIcons();</script>
+</body>
+</html>
